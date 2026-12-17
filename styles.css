@@ -572,6 +572,11 @@ input {
   list-style: none;
   /* The rows respond to the card's width, not the screen's: cards are narrow at several screen widths */
   container-type: inline-size;
+  /* Columns shared by every row, so in the one-line layout a card's prices line up (see the @container rule).
+     A stacked row spans all three and lays itself out */
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  column-gap: var(--space-2);
 }
 
 /* One line per size. Narrow cards: label over price, with the stepper on the right spanning both */
@@ -583,6 +588,7 @@ input {
     "price stepper";
   align-items: center;
   column-gap: var(--space-3);
+  grid-column: 1 / -1;
   min-height: var(--tap-target);
   padding-left: var(--space-1);
 }
@@ -611,17 +617,27 @@ input {
   grid-area: stepper;
 }
 
-/* Room for "12 unidades", the price and the stepper on one line */
-@container (min-width: 17.5rem) {
+/* One line: label, price, stepper. The widest row ("24 unidades", "£28.00", the stepper and two 8px gaps)
+   measures 266.4px with the real fonts, so 17rem (272px) leaves a small margin. The card grid's 18.5rem minimum
+   keeps every desktop card at least this wide. The row takes its columns from .product__sizes, so each price sits
+   right-aligned in a column as wide as the card's widest price, just before the stepper */
+@container (min-width: 17rem) {
   .size {
-    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-columns: subgrid;
     grid-template-areas: "label price stepper";
+    column-gap: var(--space-2);
+  }
+
+  .size__price {
+    text-align: right;
   }
 }
 
-@media (min-width: 40rem) {
+/* The card grid starts at 41rem (656px), the first width where two 18.5rem cards fit. Below that each card keeps
+   its phone layout at full width. 18.5rem is the narrowest card whose size rows still fit on one line */
+@media (min-width: 41rem) {
   .products {
-    grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(18.5rem, 1fr));
     gap: var(--space-6);
   }
 
@@ -794,6 +810,8 @@ input {
 .summary__lines {
   list-style: none;
   margin-top: var(--space-3);
+  /* The lines lay themselves out by the list's width (see the @container rule below) */
+  container-type: inline-size;
 }
 
 /* One row per line. Phones: the name gets the full width, with the stepper and total on a row below it.
@@ -837,8 +855,10 @@ input {
   font-size: var(--text-xl);
 }
 
-/* Wide enough for the name to sit beside the stepper and total */
-@media (min-width: 24rem) {
+/* Wide enough for the name to sit beside the stepper and total. Measured on the list, not the screen, so the narrower
+   desktop summary (1024 to 1095px) stacks its lines like a phone instead of squeezing a name onto three lines.
+   19rem is the list's width on a 384px phone, where this used to switch as a 24rem media query */
+@container (min-width: 19rem) {
   .line {
     grid-template-columns: minmax(0, 1fr) auto minmax(4.25rem, auto);
     grid-template-areas: "text stepper price";
@@ -1032,6 +1052,8 @@ input {
   font-size: var(--text-sm);
   line-height: var(--leading-compact);
   color: var(--muted);
+  /* In the narrow slips (phones, and the 20rem desktop summary) "Purpose." would otherwise sit alone on the last line */
+  text-wrap: pretty;
 }
 
 /* Errors: an icon, a darker message and a heavier outline, so colour is never the only signal */
@@ -1545,6 +1567,15 @@ input {
 
   .basket-bar {
     display: none;
+  }
+}
+
+/* Small desktops (1024 to 1095px): a narrower summary and gap, so the products column still fits two 18.5rem cards.
+   From 68.5rem (1096px) the 23rem summary leaves room for two */
+@media (min-width: 64rem) and (max-width: 68.49rem) {
+  .order__layout {
+    grid-template-columns: minmax(0, 1fr) 20rem;
+    column-gap: var(--space-6);
   }
 }
 
