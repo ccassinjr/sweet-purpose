@@ -101,7 +101,7 @@ export function startOrderBuilder(products) {
 
   ui.products.addEventListener('click', handleStepperClick);
   ui.linesList.addEventListener('click', handleStepperClick);
-  ui.barLink.addEventListener('click', () => ui.summaryTitle.focus({ preventScroll: true }));
+  ui.barLink.addEventListener('click', showSummary);
 
   watchSummary();
   startDetailsForm();
@@ -257,6 +257,21 @@ function renderTotals() {
 /** The bar slides up once the basket has something, and steps aside while the summary itself is showing */
 function renderBar() {
   ui.bar.classList.toggle('basket-bar--visible', itemCount(basket) > 0 && !summaryOnScreen);
+}
+
+/**
+ * "Ver pedido": puts focus on the summary title and brings the summary into view.
+ * The link's own jump to #resumo would take focus straight back off the title (the section itself can't hold
+ * focus), so it is cancelled here. Its href stays for when JavaScript is off.
+ * @param {MouseEvent} event
+ */
+function showSummary(event) {
+  event.preventDefault();
+  ui.summaryTitle.focus({ preventScroll: true });
+  // Read at tap time, so a change in the phone's settings applies without a reload
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // scrollIntoView honours the page's scroll-padding-top, as the anchor jump did
+  ui.summary.scrollIntoView({ behavior: reduceMotion ? 'instant' : 'smooth', block: 'start' });
 }
 
 function watchSummary() {

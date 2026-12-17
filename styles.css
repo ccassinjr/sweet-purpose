@@ -305,7 +305,9 @@ input {
   font-family: var(--font-display);
   font-style: italic;
   font-weight: 600;
-  font-size: var(--text-display);
+  /* 14vw only wins below about 343px: at the 48px minimum, "Doces brasileiros" is 285px wide and a
+     320px screen leaves 280px, so the first line would hold "Doces" alone */
+  font-size: min(var(--text-display), 14vw);
   line-height: var(--leading-tight);
   color: var(--primary);
   /* Guards the one-column hero below 48rem, where the column can be wider than the headline needs.
@@ -488,7 +490,7 @@ input {
   background-color: var(--surface);
 }
 
-/* Shown until a product has its photo: the sweet's initial over a small "Foto em breve" */
+/* Shown until a product has its photo: the sweet's initial over a small "Imagem em breve" */
 .product__photo--empty {
   display: grid;
   place-items: center;
@@ -1075,7 +1077,9 @@ input {
   position: fixed;
   left: var(--space-3);
   right: var(--space-3);
-  bottom: calc(var(--space-3) + env(safe-area-inset-bottom, 0px));
+  /* --space-6 keeps "Ver pedido" clear of Safari's bottom toolbar: at 12px, a tap that brought the toolbar
+     back could land on its reload control and empty the basket */
+  bottom: calc(var(--space-6) + env(safe-area-inset-bottom, 0px));
   max-width: 30rem;
   margin-inline: auto; /* centred on tablets instead of stretching edge to edge */
   z-index: 20;
@@ -1224,13 +1228,8 @@ input {
 .why__text {
   font-weight: 500;
   line-height: var(--leading-compact);
-}
-
-.why__detail {
-  display: block;
-  font-weight: 400;
-  font-size: var(--text-sm);
-  color: var(--muted);
+  /* Each card is a full sentence: keeps the last word from sitting alone on its own line */
+  text-wrap: pretty;
 }
 
 @media (min-width: 40rem) {
@@ -1316,8 +1315,9 @@ input {
    ============================================ */
 .site-footer {
   background-color: var(--primary-dark);
-  /* Room below the last line for the mobile basket bar by default, so the bar never covers it */
-  padding-block: var(--space-8) calc(var(--space-8) + var(--space-24));
+  /* Room below the last line for the mobile basket bar by default, so the bar never covers it.
+     128px against the bar's 90px (its 24px gap plus 66px height), with the same safe area as the bar */
+  padding-block: var(--space-8) calc(var(--space-8) + var(--space-24) + env(safe-area-inset-bottom, 0px));
   text-align: center;
 }
 

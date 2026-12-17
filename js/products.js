@@ -42,7 +42,7 @@ export const WHATSAPP_NUMBER = '447547266089';
  * @property {string} ingredients    copied as written in content.md
  * @property {Allergens} allergens
  * @property {Size[]} sizes
- * @property {Photo} [photo]         leave out until there's a photo; the card shows "Foto em breve"
+ * @property {Photo} [photo]         leave out until there's a photo; the card shows "Imagem em breve"
  */
 
 /**
@@ -68,7 +68,7 @@ export const WHATSAPP_NUMBER = '447547266089';
 export const CATEGORIES = [
   { id: 'cocadas', title: 'Cocadas' },
   { id: 'classicos', title: 'Clássicos Brasileiros' },
-  { id: 'biscoitos', title: 'Biscoitos amanteigados' },
+  { id: 'biscoitos', title: 'Biscoitos Artesanais' },
   { id: 'balas', title: 'Balas Caramelizadas', note: '25g cada' },
   { id: 'brigadeiros', title: 'Brigadeiros' },
   { id: 'mini-coquelitas', title: 'Mini Coquelitas' },
@@ -213,7 +213,7 @@ export const PRODUCTS = [
     // No photo yet: none of the candidates shows it plain
   },
 
-  // Biscoitos amanteigados
+  // Biscoitos Artesanais
   {
     status: 'live',
     id: 'casadinho-de-goiabada',
