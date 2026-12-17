@@ -736,15 +736,12 @@ input {
 
 /* ============================================
    Order summary: an order slip with a scalloped top edge, echoing the logo badge.
-   The wrapper carries the scallops and the shadow, so the slip itself can scroll.
+   The wrapper carries the scallops, so the slip itself can scroll.
    ============================================ */
 .order__aside {
   --scallop: 0.5rem;
   position: relative;
   margin-top: var(--scallop);
-  /* drop-shadow follows the scallops; box-shadow would only draw a rectangle */
-  filter: drop-shadow(0 1px 1px color-mix(in srgb, var(--primary) 10%, transparent))
-          drop-shadow(0 14px 22px color-mix(in srgb, var(--primary) 18%, transparent));
 }
 
 .order__aside::before {
@@ -763,6 +760,11 @@ input {
   padding: var(--space-5) var(--space-5) var(--space-6);
   background-color: var(--white);
   border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+  /* The slip's shadow is a box-shadow, painted once with the slip. It used to be a filter: drop-shadow on the
+     sticky wrapper, which made the GPU redraw the blurred slip on every scrolled frame on desktop.
+     Chrome's drop-shadow blur is a standard deviation and box-shadow's is twice one, so 1px and 22px became 2px and 44px */
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--primary) 10%, transparent),
+              0 14px 44px color-mix(in srgb, var(--primary) 18%, transparent);
 }
 
 .summary__head {

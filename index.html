@@ -485,7 +485,7 @@
     <!-- Hidden status line: screen readers hear each change and the new total. It sits in the page from the start, because readers often miss a region added at the moment it changes -->
     <p class="visually-hidden" id="order-status" role="status" aria-live="polite" aria-atomic="true"></p>
 
-    <!-- Mobile basket bar. Outside .order__aside on purpose: that element's filter would make it the containing block for position: fixed -->
+    <!-- Mobile basket bar. Outside .order__aside on purpose: a filter or transform on that element would make it the containing block for position: fixed -->
     <div class="basket-bar" id="basket-bar">
       <p class="basket-bar__info">
         <span class="basket-bar__label">Total estimado</span>
