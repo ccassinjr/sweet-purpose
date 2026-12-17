@@ -198,53 +198,72 @@
                   </p>
 
                   <fieldset class="field summary__field">
-                    <legend class="field__label">Como prefere receber?</legend>
+                    <legend class="field__label">Como gostaria de receber seu pedido?</legend>
                     <div class="choice">
                       <label class="choice__option">
-                        <input class="choice__input" type="radio" name="recebimento" value="retirada" />
+                        <input class="choice__input" type="radio" name="recebimento" value="envio" />
                         <svg class="icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24">
-                          <path d="M4.5 11v8.5h15V11" />
-                          <path d="M3 10.5 4.75 4.5h14.5L21 10.5" />
-                          <path d="M3 10.5a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0" />
-                          <path d="M10 19.5V15h4v4.5" />
+                          <path d="M3.5 7.5 12 3l8.5 4.5v9L12 21l-8.5-4.5z" />
+                          <path d="M3.5 7.5 12 12l8.5-4.5" />
+                          <path d="M12 12v9" />
+                          <path d="m7.75 5.25 8.5 4.5" />
                         </svg>
-                        Retirada
+                        Envio
                       </label>
                       <label class="choice__option">
-                        <input class="choice__input" type="radio" name="recebimento" value="entrega" />
+                        <input class="choice__input" type="radio" name="recebimento" value="local" />
                         <svg class="icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24">
-                          <path d="M14 16.5V6H2.5v10.5H4.5" />
-                          <path d="M14 9.5h4l3.5 3.5v3.5h-2" />
-                          <path d="M9.5 16.5h5" />
-                          <circle cx="7" cy="17" r="2" />
-                          <circle cx="17" cy="17" r="2" />
+                          <path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z" />
+                          <circle cx="12" cy="10" r="2.5" />
                         </svg>
-                        Entrega
+                        Retirada ou entrega local
                       </label>
                     </div>
                     <p class="field__error" id="recebimento-error" hidden>
-                    <svg class="icon field__error-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24">
-                      <circle cx="12" cy="12" r="9" />
-                      <path d="M12 7.5v5.5M12 16.5h.01" />
-                    </svg>
-                    <span class="field__error-text"></span>
-                  </p>
+                      <svg class="icon field__error-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24">
+                        <circle cx="12" cy="12" r="9" />
+                        <path d="M12 7.5v5.5M12 16.5h.01" />
+                      </svg>
+                      <span class="field__error-text"></span>
+                    </p>
                   </fieldset>
 
-                  <div class="field summary__field">
+                  <!-- Only the field for the chosen method shows. js/basket-ui.js fills the weeks from today's date -->
+                  <div class="field summary__field" id="semana-field" hidden>
+                    <label class="field__label" for="semana">Semana desejada</label>
+                    <div class="select">
+                      <select class="select__input" id="semana" aria-describedby="semana-hint">
+                        <option value="">Selecione uma semana</option>
+                      </select>
+                      <svg class="icon select__icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24">
+                        <path d="m6 9 6 6 6-6" />
+                      </svg>
+                    </div>
+                    <p class="field__error" id="semana-error" hidden>
+                      <svg class="icon field__error-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24">
+                        <circle cx="12" cy="12" r="9" />
+                        <path d="M12 7.5v5.5M12 16.5h.01" />
+                      </svg>
+                      <span class="field__error-text"></span>
+                    </p>
+                    <p class="field__hint" id="semana-hint">A data de envio é confirmada pela Sweet Purpose.</p>
+                  </div>
+
+                  <div class="field summary__field" id="data-field" hidden>
                     <label class="field__label" for="data">Data preferida</label>
-                    <input class="date-input" type="date" id="data" />
+                    <input class="date-input" type="date" id="data" aria-describedby="data-hint" />
                     <p class="field__error" id="data-error" hidden>
-                    <svg class="icon field__error-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24">
-                      <circle cx="12" cy="12" r="9" />
-                      <path d="M12 7.5v5.5M12 16.5h.01" />
-                    </svg>
-                    <span class="field__error-text"></span>
-                  </p>
+                      <svg class="icon field__error-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24">
+                        <circle cx="12" cy="12" r="9" />
+                        <path d="M12 7.5v5.5M12 16.5h.01" />
+                      </svg>
+                      <span class="field__error-text"></span>
+                    </p>
+                    <p class="field__hint" id="data-hint">A data é confirmada pela Sweet Purpose.</p>
                   </div>
 
                   <p class="summary__payment">
-                    Pagamento antecipado, com opção de 50% na reserva e 50% antes do envio ou da entrega.
+                    Para pedidos enviados, o pagamento é integral no momento da encomenda. Para retirada ou entrega local, oferecemos a opção de 50% na confirmação e 50% antes de receber o pedido.
                   </p>
                 </div>
 
@@ -409,7 +428,7 @@
           <details class="faq__item">
             <summary class="faq__question">Como funciona o pagamento?</summary>
             <p class="faq__answer">
-              O pagamento é antecipado. Se preferir, pague 50% na reserva e 50% antes do envio ou da entrega.
+              Para pedidos enviados, o pagamento é integral no momento da encomenda. Para retirada ou entrega local, você pode pagar 50% na confirmação e os 50% restantes antes de receber seu pedido.
             </p>
           </details>
           <details class="faq__item">
@@ -421,7 +440,7 @@
           <details class="faq__item">
             <summary class="faq__question">Como conservar os doces?</summary>
             <p class="faq__answer">
-              Conserve os doces conforme as orientações da embalagem. A bala de coco deve ser consumida preferencialmente em até 2 dias.
+              Conserve os doces conforme as orientações da embalagem. As balas caramelizadas devem ser consumidas preferencialmente em até 2 dias.
             </p>
           </details>
         </div>

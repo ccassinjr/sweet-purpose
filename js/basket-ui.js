@@ -10,15 +10,27 @@ import {
   quantityOf,
   totalPence,
 } from './basket.js';
-import { dateError, earliestDate, methodError, parseInputValue, toInputValue } from './details.js';
+import {
+  dateError,
+  earliestDate,
+  envioWeeks,
+  isMethod,
+  methodError,
+  parseInputValue,
+  toInputValue,
+  weekError,
+  weekOptionLabel,
+} from './details.js';
 import { formatPrice } from './money.js';
 import { mustFind } from './order-ui.js';
-import { MIN_NOTICE_DAYS, WHATSAPP_NUMBER } from './products.js';
+import { ENVIO_CUTOFF_WEEKDAY, ENVIO_WEEK_COUNT, MIN_NOTICE_DAYS, WHATSAPP_NUMBER } from './products.js';
 import { buildLink, buildMessage } from './whatsapp.js';
 
 /** @typedef {import('./basket.js').Basket} Basket */
 /** @typedef {import('./basket.js').SizeInfo} SizeInfo */
 /** @typedef {import('./products.js').LiveProduct} LiveProduct */
+/** @typedef {import('./details.js').Method} Method */
+/** @typedef {import('./details.js').Receiving} Receiving */
 
 /*
  * The one place the page changes when the basket does.
@@ -79,6 +91,11 @@ function findElements() {
     sendFallback: find('#send-fallback'),
     sendFallbackLink: /** @type {HTMLAnchorElement} */ (find('#send-fallback-link')),
     radios: /** @type {HTMLInputElement[]} */ ([...document.querySelectorAll('input[name="recebimento"]')]),
+    weekField: find('#semana-field'),
+    weekSelect: /** @type {HTMLSelectElement} */ (find('#semana')),
+    // The "Selecione uma semana" prompt, kept so the list can be rebuilt around it
+    weekPrompt: /** @type {HTMLOptionElement} */ (find('#semana option[value=""]')),
+    dateField: find('#data-field'),
     dateInput: /** @type {HTMLInputElement} */ (find('#data')),
   };
 }
@@ -298,7 +315,7 @@ function announce(key) {
 }
 
 /* ============================================
-   Collection or delivery, and the date
+   How the order is received, and when
    ============================================ */
 
 /**
@@ -309,49 +326,122 @@ function announce(key) {
  * @property {Element} marker
  * @property {string} markerClass
  * @property {HTMLElement} error
+ * @property {HTMLElement} [hint]    a note that stays linked to the control while the error comes and goes
+ * @property {() => boolean} applies   only the method, and the one field that goes with it, are checked
  * @property {() => string | undefined} check   the error message, or undefined when the field is fine
  */
 
-/** @type {Field[]} */
+/** @type {Field} */
+let methodField;
+/** @type {Field} */
+let weekField;
+/** @type {Field} */
+let dateField;
+/** In page order, so the first invalid one is the first a person meets
+ * @type {Field[]} */
 let fields = [];
 
 function earliest() {
   return earliestDate(new Date(), MIN_NOTICE_DAYS);
 }
 
+function currentWeeks() {
+  return envioWeeks(new Date(), ENVIO_CUTOFF_WEEKDAY, ENVIO_WEEK_COUNT);
+}
+
+/** @returns {Method | undefined} */
+function chosenMethod() {
+  const value = ui.radios.find((radio) => radio.checked)?.value ?? '';
+  return isMethod(value) ? value : undefined;
+}
+
 function startDetailsForm() {
   // The picker greys out earlier days. Typing can still get past it, so dateError() checks too
   ui.dateInput.min = toInputValue(earliest());
+  refreshWeeks();
 
-  fields = [
-    {
-      controls: ui.radios,
-      marker: mustFind(document, '.choice'),
-      markerClass: 'choice--invalid',
-      error: mustFind(document, '#recebimento-error'),
-      check: () => methodError(ui.radios.find((radio) => radio.checked)?.value ?? ''),
-    },
-    {
-      controls: [ui.dateInput],
-      marker: ui.dateInput,
-      markerClass: 'date-input--invalid',
-      error: mustFind(document, '#data-error'),
-      check: () => dateError(ui.dateInput.value, earliest()),
-    },
-  ];
+  methodField = {
+    controls: ui.radios,
+    marker: mustFind(document, '.choice'),
+    markerClass: 'choice--invalid',
+    error: mustFind(document, '#recebimento-error'),
+    applies: () => true,
+    check: () => methodError(chosenMethod() ?? ''),
+  };
+  weekField = {
+    controls: [ui.weekSelect],
+    marker: ui.weekSelect,
+    markerClass: 'select__input--invalid',
+    error: mustFind(document, '#semana-error'),
+    hint: mustFind(document, '#semana-hint'),
+    applies: () => chosenMethod() === 'envio',
+    check: () => weekError(ui.weekSelect.value, currentWeeks()),
+  };
+  dateField = {
+    controls: [ui.dateInput],
+    marker: ui.dateInput,
+    markerClass: 'date-input--invalid',
+    error: mustFind(document, '#data-error'),
+    hint: mustFind(document, '#data-hint'),
+    applies: () => chosenMethod() === 'local',
+    check: () => dateError(ui.dateInput.value, earliest()),
+  };
+  fields = [methodField, weekField, dateField];
 
   // An error that is showing updates, or goes away, the moment the field changes
   for (const field of fields) {
     for (const control of field.controls) {
       control.addEventListener('input', () => recheck(field));
       control.addEventListener('change', () => recheck(field));
-      // The method and the date are part of the message too
+      // The method, the week and the date are part of the message too
       control.addEventListener('input', hideFallback);
       control.addEventListener('change', hideFallback);
     }
   }
+  for (const radio of ui.radios) radio.addEventListener('change', handleMethodChange);
 
+  // Some browsers bring a checked radio back on reload; show the field that goes with it
+  showMethodFields();
   ui.send.addEventListener('click', handleSend);
+}
+
+/**
+ * Fills "Semana desejada" with the weeks on offer today. Run on load and again before each check, so a page left
+ * open past the cut-off moves on. The chosen week stays chosen while it is still offered.
+ */
+function refreshWeeks() {
+  const weeks = currentWeeks();
+  const values = weeks.map(toInputValue);
+  const offered = [...ui.weekSelect.options].map((option) => option.value).filter(Boolean);
+  // Same list as before: leave the select alone, so an open picker isn't rebuilt under the person's finger
+  if (offered.join() === values.join()) return;
+
+  const chosen = ui.weekSelect.value;
+  const options = weeks.map((week) => new Option(weekOptionLabel(week), toInputValue(week)));
+  ui.weekSelect.replaceChildren(ui.weekPrompt, ...options);
+  ui.weekSelect.value = values.includes(chosen) ? chosen : '';
+}
+
+/** Shows only the field that goes with the chosen method. A field that goes away takes its error with it */
+function showMethodFields() {
+  ui.weekField.hidden = !weekField.applies();
+  ui.dateField.hidden = !dateField.applies();
+  for (const field of [weekField, dateField]) {
+    if (!field.applies()) showResult(field, undefined);
+  }
+}
+
+/** The radios changed: swap the field, bring it into view and say what appeared */
+function handleMethodChange() {
+  const method = chosenMethod();
+  if (!method) return;
+  showMethodFields();
+  // Focus stays on the radio: moving it would break arrow-key moves between the options
+  revealField(method === 'envio' ? weekField : dateField, { focus: false });
+  ui.status.textContent =
+    method === 'envio'
+      ? 'Forma de recebimento: Envio. Escolha a semana desejada abaixo.'
+      : 'Forma de recebimento: Retirada ou entrega local. Escolha a data preferida abaixo.';
 }
 
 /** @param {Field} field */
@@ -369,26 +459,26 @@ function showResult(field, message) {
   // The text has its own span, so setting it doesn't wipe the icon
   mustFind(field.error, '.field__error-text').textContent = message ?? '';
   field.marker.classList.toggle(field.markerClass, invalid);
+  // The error first, so it is read before the note
+  const describedBy = [invalid ? field.error.id : '', field.hint?.id ?? ''].filter(Boolean).join(' ');
   for (const control of field.controls) {
-    if (invalid) {
-      control.setAttribute('aria-invalid', 'true');
-      control.setAttribute('aria-describedby', field.error.id);
-    } else {
-      control.removeAttribute('aria-invalid');
-      control.removeAttribute('aria-describedby');
-    }
+    if (invalid) control.setAttribute('aria-invalid', 'true');
+    else control.removeAttribute('aria-invalid');
+    if (describedBy) control.setAttribute('aria-describedby', describedBy);
+    else control.removeAttribute('aria-describedby');
   }
 }
 
 /**
- * Focuses a field and brings the whole field, label and error, into view.
+ * Brings the whole field, label and error, into view, and focuses it unless told not to.
  * Plain focus() scrolls the control only as far as the browser likes, and on short desktop screens that
  * can leave it under the sticky send button. preventScroll plus scrollIntoView honours the slip's scroll-padding.
  * @param {Field} field
+ * @param {{ focus?: boolean }} [options]
  */
-function revealField(field) {
+function revealField(field, { focus = true } = {}) {
   const control = field.controls[0];
-  control.focus({ preventScroll: true });
+  if (focus) control.focus({ preventScroll: true });
   (control.closest('.field') ?? control).scrollIntoView({ block: 'nearest' });
 }
 
@@ -397,11 +487,12 @@ function handleSend() {
   if (itemCount(basket) === 0) return;
 
   ui.dateInput.min = toInputValue(earliest());
+  refreshWeeks();
 
   /** @type {Field | undefined} */
   let firstInvalid;
   for (const field of fields) {
-    const message = field.check();
+    const message = field.applies() ? field.check() : undefined;
     showResult(field, message);
     if (message && !firstInvalid) firstInvalid = field;
   }
@@ -415,15 +506,31 @@ function handleSend() {
 }
 
 /**
- * Runs only after every field passed, so the method and date are known to be valid.
+ * The method with its week or date, read from the page
+ * @returns {Receiving | undefined}   undefined if anything is missing
+ */
+function chosenReceiving() {
+  const method = chosenMethod();
+  if (method === 'envio') {
+    const week = parseInputValue(ui.weekSelect.value);
+    return week ? { method, week } : undefined;
+  }
+  if (method === 'local') {
+    const date = parseInputValue(ui.dateInput.value);
+    return date ? { method, date } : undefined;
+  }
+  return undefined;
+}
+
+/**
+ * Runs only after every field passed, so the method and its week or date are known to be valid.
  * The basket stays as it was: the order isn't placed until it is confirmed on WhatsApp.
  */
 function openWhatsApp() {
-  const method = ui.radios.find((radio) => radio.checked)?.value;
-  const date = parseInputValue(ui.dateInput.value);
-  if ((method !== 'retirada' && method !== 'entrega') || !date) return;
+  const receiving = chosenReceiving();
+  if (!receiving) return;
 
-  const message = buildMessage({ lines: orderLines(basket, sizes), method, date });
+  const message = buildMessage({ lines: orderLines(basket, sizes), receiving });
   const url = buildLink(WHATSAPP_NUMBER, message);
   // noopener keeps WhatsApp's page from reaching back into this one. It also makes window.open return null,
   // so a blocked tab can't be detected: the fallback link below is always offered instead

@@ -33,6 +33,7 @@
   --gutter:        var(--space-5);
   --section-space: clamp(4rem, 2.5rem + 5vw, 7rem);
   --tap-target:    2.75rem;
+  --icon-size:     1.25rem;
 
   /* Type: the classical scale, plus two fluid display sizes */
   --text-xs:      0.75rem;
@@ -141,8 +142,8 @@ input {
 
 /* Simple line icons, drawn inline in the markup */
 .icon {
-  width: 1.25rem;
-  height: 1.25rem;
+  width: var(--icon-size);
+  height: var(--icon-size);
   flex-shrink: 0;
   fill: none;
   stroke: currentColor;
@@ -724,8 +725,8 @@ input {
 }
 
 .stepper__icon {
-  width: 1.25rem;
-  height: 1.25rem;
+  width: var(--icon-size);
+  height: var(--icon-size);
 }
 
 .stepper--small .stepper__icon {
@@ -911,18 +912,23 @@ input {
 
 .choice {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  /* Equal rows: below about 360px "Retirada ou entrega local" takes two lines, and Envio matches it */
+  grid-auto-rows: 1fr;
   gap: var(--space-2);
 }
 
+/* One option per row: "Retirada ou entrega local" can't share a row with "Envio" in the 23rem slip.
+   Left-aligned, so the icons line up down the list. Balanced, so a two-line label never leaves "local" alone */
 .choice__option {
   position: relative;
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: var(--space-2);
+  gap: var(--space-3);
   min-height: var(--tap-target);
+  padding: var(--space-2) var(--space-5);
   border-radius: var(--radius-pill);
+  line-height: var(--leading-compact);
+  text-wrap: balance;
   box-shadow: inset 0 0 0 1.5px var(--border);
   font-weight: 500;
   cursor: pointer;
@@ -977,6 +983,53 @@ input {
 
 .date-input:focus-visible {
   outline-offset: 1px;
+}
+
+/* The Envio week list. A native select, so phones open their own picker; the box matches the date input */
+.select {
+  position: relative;
+}
+
+.select__input {
+  display: block;
+  width: 100%;
+  min-height: var(--tap-target);
+  /* Room on the right for the chevron, which replaces the native arrow */
+  padding: 0 calc(var(--space-4) + var(--icon-size) + var(--space-2)) 0 var(--space-4);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-md);
+  background-color: var(--white);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--text-md); /* 16px or more stops iOS zooming in on focus */
+  -webkit-appearance: none;
+  appearance: none;
+  cursor: pointer;
+}
+
+.select__input:focus-visible {
+  outline-offset: 1px;
+}
+
+/* Clicks go through to the select */
+.select__icon {
+  position: absolute;
+  top: 50%;
+  right: var(--space-4);
+  translate: 0 -50%;
+  pointer-events: none;
+}
+
+.select__input--invalid {
+  border-color: var(--primary);
+  box-shadow: inset 0 0 0 1px var(--primary);
+}
+
+.field__hint {
+  margin-top: var(--space-2);
+  font-size: var(--text-sm);
+  line-height: var(--leading-compact);
+  color: var(--muted);
 }
 
 /* Errors: an icon, a darker message and a heavier outline, so colour is never the only signal */

@@ -1,7 +1,17 @@
 // @ts-check
 
-/** Days between ordering and the earliest date a customer can pick. Waiting on the client */
+/** Earliest date a customer can pick. Not a notice period: Sweet Purpose confirms the date on WhatsApp. */
 export const MIN_NOTICE_DAYS = 1;
+
+/**
+ * Envio orders placed on this weekday or later in the week are posted the following week.
+ * Numbered as Date.getDay() numbers them: 0 Sunday, 1 Monday ... 3 Wednesday ... 6 Saturday.
+ * Weeks start on Monday, so a Sunday order counts as late in its week too. Matches FAQ 3 in index.html.
+ */
+export const ENVIO_CUTOFF_WEEKDAY = 3;
+
+/** How many weeks the "Semana desejada" list offers, starting from the first week an Envio order can go out */
+export const ENVIO_WEEK_COUNT = 6;
 
 /**
  * International format, no plus sign or spaces, as wa.me expects.

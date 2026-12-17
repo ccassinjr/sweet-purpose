@@ -1,47 +1,59 @@
 // @ts-check
 import { totalPence } from './basket.js';
-import { formatLongDate } from './details.js';
+import { formatLongDate, formatWeek } from './details.js';
 import { formatPrice } from './money.js';
 
 /** @typedef {import('./basket.js').OrderLine} OrderLine */
+/** @typedef {import('./details.js').Method} Method */
+/** @typedef {import('./details.js').Receiving} Receiving */
 
 /**
  * The message and the wa.me link. Pure functions: the page passes in what the customer chose.
- * The wording is waiting on the client's sign-off, so every sentence lives in buildMessage() and nowhere else.
+ * The wording is waiting on the client's sign-off, so every sentence lives in this file and nowhere else.
+ * Formatting is WhatsApp's: "- " at the start of a line shows as a bullet, *text* shows in bold.
  */
 
+/** The method as the message names it, the same words as the radio labels in index.html
+ * @type {Record<Method, string>} */
+const METHOD_NAMES = {
+  envio: 'Envio',
+  local: 'Retirada ou entrega local',
+};
+
 /**
- * Saturday and Sunday are masculine in Portuguese ("no sábado"), the other weekdays feminine ("na segunda-feira")
- * @param {Date} date
- * @returns {string}   'no sábado, 17 de outubro' or 'na segunda-feira, 19 de outubro'
+ * The line that says when: a week for Envio, a day for Retirada ou entrega local
+ * @param {Receiving} receiving
+ * @returns {string}   '*Semana desejada:* semana de 21 de dezembro' or '*Data preferida:* segunda-feira, 19 de outubro'
  */
-export function datePhrase(date) {
-  const weekend = date.getDay() === 0 || date.getDay() === 6;
-  return `${weekend ? 'no' : 'na'} ${formatLongDate(date)}`;
+export function whenLine(receiving) {
+  return receiving.method === 'envio'
+    ? `*Semana desejada:* ${formatWeek(receiving.week)}`
+    : `*Data preferida:* ${formatLongDate(receiving.date)}`;
 }
 
 /**
  * @param {object} order
  * @param {ReadonlyArray<OrderLine>} order.lines
- * @param {'retirada' | 'entrega'} order.method
- * @param {Date} order.date
+ * @param {Receiving} order.receiving
  * @returns {string}
  */
-export function buildMessage({ lines, method, date }) {
+export function buildMessage({ lines, receiving }) {
   const items = lines.map((line) => `- ${line.quantity}x ${line.name} (${line.sizeLabel}): ${formatPrice(line.linePence)}`);
-  // Delivery is priced on WhatsApp, so only Entrega gets the reminder next to the total
-  const deliveryNote = method === 'entrega' ? ' (entrega não inclusa)' : '';
 
   return [
-    'Olá, Sweet Purpose! Quero fazer um pedido:',
+    'Olá, Sweet Purpose! Gostaria de fazer um pedido:',
     '',
     ...items,
     '',
-    `*Total estimado: ${formatPrice(totalPence(lines))}*${deliveryNote}`,
+    // Both methods can cost extra (postage, or local delivery), so the reminder is always there
+    `*Total estimado:* ${formatPrice(totalPence(lines))} (entrega não inclusa)`,
+    `*Forma de recebimento:* ${METHOD_NAMES[receiving.method]}`,
+    whenLine(receiving),
     '',
-    `Prefiro *${method}* ${datePhrase(date)}.`,
+    // Written so it fits any customer: no "obrigado" or "obrigada"
+    'Aguardo a confirmação do pedido, do valor da entrega (se aplicável) e das instruções para pagamento.',
     '',
-    'Aguardo a confirmação e os dados para pagamento.',
+    'Agradeço desde já!',
   ].join('\n');
 }
 

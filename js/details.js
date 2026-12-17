@@ -1,9 +1,28 @@
 // @ts-check
 
 /**
- * Everything about the collection or delivery choice and the preferred date.
+ * Everything about how the order is received and when: the method, the Envio week list, the preferred date.
+ * Pure functions: the page passes in today's date, so tests can use any day.
  * Dates are built from local parts: toISOString() is UTC and can be a day off.
  */
+
+/**
+ * The radio values in index.html
+ * @typedef {'envio' | 'local'} Method
+ */
+
+/**
+ * What the customer chose, with the one date that goes with it. Envio carries the Monday of the chosen week.
+ * @typedef {{ method: 'envio', week: Date } | { method: 'local', date: Date }} Receiving
+ */
+
+/**
+ * @param {string} value
+ * @returns {value is Method}
+ */
+export function isMethod(value) {
+  return value === 'envio' || value === 'local';
+}
 
 /**
  * @param {Date} today
@@ -15,7 +34,7 @@ export function earliestDate(today, noticeDays) {
 }
 
 /**
- * The yyyy-mm-dd text a date input uses for its value and min
+ * The yyyy-mm-dd text a date input uses for its value and min. The week list's option values use it too.
  * @param {Date} date
  * @returns {string}
  */
@@ -41,6 +60,7 @@ export function parseInputValue(value) {
 }
 
 const longDate = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' });
+const dayAndMonth = new Intl.DateTimeFormat('pt-BR', { day: 'numeric', month: 'long' });
 
 /**
  * @param {Date} date
@@ -50,12 +70,97 @@ export function formatLongDate(date) {
   return longDate.format(date);
 }
 
+/* ============================================
+   Envio weeks
+   ============================================ */
+
+/**
+ * Days since the start of the week. Weeks start on Monday, while getDay() counts from Sunday.
+ * @param {number} weekday   0 Sunday to 6 Saturday, as getDay() returns it
+ * @returns {number}         0 Monday to 6 Sunday
+ */
+function daysSinceMonday(weekday) {
+  return (weekday + 6) % 7;
+}
+
+/**
+ * The Monday of the first week an Envio order can go out. Before the cut-off weekday it is this week's Monday;
+ * from the cut-off on (Sunday included, the last day of the week) it is next week's.
+ * @param {Date} today
+ * @param {number} cutoffWeekday   0 Sunday to 6 Saturday
+ * @returns {Date}   midnight, local time
+ */
+export function firstEnvioWeek(today, cutoffWeekday) {
+  const sinceMonday = daysSinceMonday(today.getDay());
+  const thisMonday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - sinceMonday);
+  const pastCutoff = sinceMonday >= daysSinceMonday(cutoffWeekday);
+  return pastCutoff ? addDays(thisMonday, 7) : thisMonday;
+}
+
+/**
+ * The Mondays the "Semana desejada" list offers, in order
+ * @param {Date} today
+ * @param {number} cutoffWeekday
+ * @param {number} count
+ * @returns {Date[]}
+ */
+export function envioWeeks(today, cutoffWeekday, count) {
+  const first = firstEnvioWeek(today, cutoffWeekday);
+  return Array.from({ length: count }, (_, index) => addDays(first, 7 * index));
+}
+
+/**
+ * @param {Date} date
+ * @param {number} days
+ * @returns {Date}
+ */
+function addDays(date, days) {
+  // Built from parts, so the clocks changing never moves it off midnight
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate() + days);
+}
+
+/**
+ * The week as the message names it: 'semana de 21 de dezembro'
+ * @param {Date} monday
+ * @returns {string}
+ */
+export function formatWeek(monday) {
+  return `semana de ${dayAndMonth.format(monday)}`;
+}
+
+/**
+ * The week as the list shows it: 'Semana de 21/12'. Short, because at 320px the closed select cut the long form
+ * to "Semana de 21 de dezem". Day and month are zero-padded, so every option is the same length.
+ * @param {Date} monday
+ * @returns {string}
+ */
+export function weekOptionLabel(monday) {
+  const day = String(monday.getDate()).padStart(2, '0');
+  const month = String(monday.getMonth() + 1).padStart(2, '0');
+  return `Semana de ${day}/${month}`;
+}
+
+/* ============================================
+   Validation: each returns the error message, or undefined when the field is fine
+   ============================================ */
+
 /**
  * @param {string} method   the checked radio's value, or '' when none is checked
  * @returns {string | undefined}
  */
 export function methodError(method) {
-  return method === 'retirada' || method === 'entrega' ? undefined : 'Escolha retirada ou entrega.';
+  return isMethod(method) ? undefined : 'Escolha como gostaria de receber.';
+}
+
+/**
+ * The list only offers valid weeks, but it is checked against the current list anyway: a page left open past
+ * the cut-off would otherwise still send a week that has gone.
+ * @param {string} weekValue           the select's value, '' for the prompt option
+ * @param {ReadonlyArray<Date>} weeks  what envioWeeks() offers today
+ * @returns {string | undefined}
+ */
+export function weekError(weekValue, weeks) {
+  return weeks.some((week) => toInputValue(week) === weekValue) ? undefined : 'Escolha uma semana.';
 }
 
 /**
